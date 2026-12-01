@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gambit is a local chess analysis desk: a board, Stockfish, and the best move in plain sight.">
+  <title>Gambit — chess analysis desk</title>
+  <link rel="icon" href="assets/pieces/wN.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-knight" src="assets/pieces/wN.svg" alt="">
+        <span class="brand-name">Gambit</span>
+        <span class="brand-sub">Analysis desk</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="engine-status" id="engine-status" data-state="loading">
+          <span class="engine-dot" aria-hidden="true"></span>
+          <span id="engine-status-text">Starting engine</span>
+        </div>
+        <button class="btn" id="btn-undo" title="Undo last move (U)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 7M4 10V5m0 5h5"/></svg>
+          Undo
+        </button>
+        <button class="btn" id="btn-flip" title="Flip board (F)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 4 7l3 3M4 7h10a5 5 0 0 1 5 5M17 20l3-3-3-3M20 17H10a5 5 0 0 1-5-5"/></svg>
+          Flip
+        </button>
+        <button class="btn btn-accent" id="btn-import" title="Import FEN or PGN (I)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          Import
+        </button>
+        <button class="btn" id="btn-reset" title="Back to the starting position">Reset</button>
+      </div>
+    </header>
+
+    <main class="desk">
+      <section class="stage" aria-label="Board">
+        <div class="stage-inner">
+          <div class="board-shell">
+            <div class="evalbar" id="evalbar" role="img" aria-label="Evaluation bar, equal">
+              <div class="evalbar-fill" id="evalbar-fill"></div>
+            </div>
+            <div class="board" id="board" role="grid" aria-label="Chess board">
+              <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+            </div>
+          </div>
+
+          <div class="stage-foot">
+            <div class="turn-block">
+              <span class="turn-dot" id="turn-dot" aria-hidden="true"></span>
+              <span id="turn-text">White to move</span>
+              <span class="eval-readout" id="eval-text" title="Evaluation from White's perspective">—</span>
+            </div>
+            <div class="nav" role="group" aria-label="Move navigation">
+              <button class="nav-btn" id="btn-start" title="Starting position (Home)" aria-label="Go to starting position">«</button>
+              <button class="nav-btn" id="btn-prev" title="Previous move (←)" aria-label="Previous move">‹</button>
+              <button class="nav-btn" id="btn-next" title="Next move (→)" aria-label="Next move">›</button>
+              <button class="nav-btn" id="btn-end" title="Current position (End)" aria-label="Go to latest position">»</button>
+            </div>
+            <button class="mini" id="btn-copy">Copy FEN</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Engine and moves">
+        <section class="pick" id="pick">
+          <div class="pick-top">
+            <span class="pick-label">Engine's pick</span>
+            <span class="pick-eval" id="pick-eval" title="Evaluation from White's perspective">—</span>
+          </div>
+          <div class="pick-san" id="pick-san">—</div>
+          <p class="pick-line" id="pick-line">Warming up the engine…</p>
+          <button class="pick-play" id="btn-play" disabled>
+            <span>Play this move</span>
+            <span class="pick-play-icon" aria-hidden="true">→</span>
+          </button>
+        </section>
+
+        <section class="lines" aria-labelledby="lines-heading">
+          <h2 id="lines-heading">Engine lines</h2>
+          <ol class="lines-list" id="lines">
+            <li class="line-empty">Waiting for the engine…</li>
+          </ol>
+        </section>
+
+        <section class="moves" aria-labelledby="moves-heading">
+          <div class="moves-head">
+            <h2 id="moves-heading">Score sheet</h2>
+            <span class="move-count" id="move-count">0 moves</span>
+          </div>
+          <div class="movelist" id="movelist"></div>
+        </section>
+
+        <section class="settings" aria-label="Engine settings">
+          <div class="setting">
+            <label for="depth">Search depth</label>
+            <div class="setting-control">
+              <input type="range" id="depth" min="10" max="28" step="1" value="18">
+              <output id="depth-out" for="depth">18</output>
+            </div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="arrows-toggle" checked>
+            <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+            <span class="switch-label">Arrows</span>
+          </label>
+        </section>
+
+        <p class="panel-note">Stockfish 10 runs locally in this tab. No position leaves your machine.</p>
+      </aside>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="import-dialog">
+    <div class="dialog-body">
+      <h2>Import a position</h2>
+      <p class="dialog-copy">Paste a FEN to set up a position, or a PGN to load a whole game. A PGN opens on its final position with the score sheet intact.</p>
+      <textarea id="import-text" spellcheck="false" autocomplete="off" placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1&#10;&#10;…or paste a PGN"></textarea>
+      <p class="dialog-error" id="import-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="btn" id="import-cancel" type="button">Cancel</button>
+        <button class="btn btn-solid" id="import-load" type="button">Load position</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="promo" id="promo" hidden>
+    <div class="promo-card" role="dialog" aria-modal="true" aria-labelledby="promo-heading">
+      <p id="promo-heading">Promote to</p>
+      <div class="promo-options" id="promo-options"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/chess.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
